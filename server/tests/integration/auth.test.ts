@@ -307,3 +307,25 @@ describe('refresh on a cold load', () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe('cookie scoping', () => {
+  it('scopes the csrf cookie to the whole site so the app can read it back', async () => {
+    const res = await request(app).post('/api/auth/signup').send(validUser);
+    const attrs = cookieAttributes(res, 'csrf_token');
+
+    // document.cookie only exposes cookies matching the current page path.
+    // Scoped to /api/auth this is invisible to every page in the app, the
+    // client cannot echo it, and session restore on reload fails as a CSRF
+    // error that silently signs the user out.
+    expect(attrs).toMatch(/Path=\/(;|$)/i);
+    expect(attrs).not.toMatch(/Path=\/api\/auth/i);
+  });
+
+  it('keeps the refresh cookie narrowly scoped and unreadable', async () => {
+    const res = await request(app).post('/api/auth/signup').send(validUser);
+    const attrs = cookieAttributes(res, 'refresh_token');
+
+    expect(attrs).toMatch(/Path=\/api\/auth/i);
+    expect(attrs).toMatch(/HttpOnly/i);
+  });
+});

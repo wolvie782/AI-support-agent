@@ -24,13 +24,29 @@ function baseOptions(): CookieOptions {
   };
 }
 
+/**
+ * The CSRF cookie has to be site-wide, unlike the refresh token.
+ *
+ * `document.cookie` only exposes cookies whose path matches the current page,
+ * so scoping this to /api/auth would hide it from every page in the app and
+ * the client could never echo it back. Session restore on reload would then
+ * fail with a CSRF error and silently sign the user out.
+ *
+ * Widening the path costs nothing here: double submit works because another
+ * origin cannot read the value at all, which is enforced by the same-origin
+ * policy rather than by the path.
+ */
+function csrfOptions(): CookieOptions {
+  return { ...baseOptions(), httpOnly: false, path: '/' };
+}
+
 export function setRefreshCookie(res: Response, raw: string, expiresAt: Date): void {
   res.cookie(REFRESH_COOKIE, raw, { ...baseOptions(), expires: expiresAt });
 }
 
 export function clearRefreshCookie(res: Response): void {
   res.clearCookie(REFRESH_COOKIE, baseOptions());
-  res.clearCookie(CSRF_COOKIE, { ...baseOptions(), httpOnly: false });
+  res.clearCookie(CSRF_COOKIE, csrfOptions());
 }
 
 export function readRefreshCookie(req: Request): string {
@@ -50,7 +66,7 @@ export function readRefreshCookie(req: Request): string {
  */
 export function issueCsrfToken(res: Response): string {
   const token = randomBytes(32).toString('base64url');
-  res.cookie(CSRF_COOKIE, token, { ...baseOptions(), httpOnly: false });
+  res.cookie(CSRF_COOKIE, token, csrfOptions());
   return token;
 }
 
