@@ -54,8 +54,15 @@ const envSchema = z.object({
   AI_CACHE_TTL_HOURS: z.coerce.number().int().positive().default(24),
 
   RAG_TOP_K: z.coerce.number().int().min(1).max(10).default(4),
-  RAG_MIN_SCORE: z.coerce.number().min(0).max(1).default(0.3),
+  RAG_MIN_SCORE: z.coerce.number().min(0).max(1).default(0.12),
   EMBEDDING_MODEL: z.string().default('Xenova/all-MiniLM-L6-v2'),
+  EMBEDDING_CACHE_DIR: z.string().default('.models'),
+  // Turned off in tests so the suite neither downloads weights nor depends on
+  // a network. Retrieval then runs on the lexical index alone.
+  EMBEDDINGS_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
 });
 
 export type Env = z.infer<typeof envSchema>;
