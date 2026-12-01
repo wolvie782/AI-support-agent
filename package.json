@@ -29,5 +29,12 @@
     "prettier": "^3.10.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0"
+  },
+  "allowScripts": {
+    "bcrypt@6.0.0": true,
+    "esbuild@0.27.2": true,
+    "esbuild@0.28.2": true,
+    "fsevents@2.3.3": true,
+    "mongodb-memory-server@11.4.0": true
   }
 }
