@@ -36,7 +36,7 @@ export async function countConsecutiveUngrounded(
   userId: string,
 ): Promise<number> {
   const recent = await Message.find({ conversationId, userId, role: 'assistant' })
-    .sort({ createdAt: -1 })
+    .sort({ createdAt: -1, _id: -1 })
     .limit(5)
     .select('citations');
 

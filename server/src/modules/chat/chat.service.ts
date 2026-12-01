@@ -98,7 +98,10 @@ export async function prepareTurn(
 
 async function loadHistory(conversationId: Types.ObjectId, userId: string): Promise<ChatTurn[]> {
   const recent = await Message.find({ conversationId, userId })
-    .sort({ createdAt: -1 })
+    // Tie broken by _id for the same reason as the transcript: two messages
+    // can share a millisecond, and replaying a swapped question and answer
+    // into the prompt would misrepresent the conversation to the model.
+    .sort({ createdAt: -1, _id: -1 })
     .limit(HISTORY_LIMIT)
     .select('role content');
 
@@ -119,7 +122,7 @@ async function findReplay(
       userId,
       role: 'assistant',
       createdAt: mongoose.trusted({ $gte: existing.createdAt }),
-    }).sort({ createdAt: 1 }),
+    }).sort({ createdAt: 1, _id: 1 }),
   ]);
 
   if (!conversation || !assistant) return null;

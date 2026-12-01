@@ -88,8 +88,13 @@ export async function listConversations(userId: string, limit: number, cursor?: 
 export async function getConversationWithMessages(conversationId: string, userId: string) {
   const conversation = await requireOwnedConversation(conversationId, userId);
 
+  // _id breaks the tie. Timestamps are millisecond resolution, so a question
+  // and its answer can share one when the reply comes from the cache, and the
+  // order of the pair would then be undefined. ObjectIds increase
+  // monotonically within a process, so they order the pair correctly.
   const messages = await Message.find({ conversationId: conversation._id, userId }).sort({
     createdAt: 1,
+    _id: 1,
   });
 
   return {

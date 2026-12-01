@@ -248,3 +248,39 @@ describe('signup isolation', () => {
     expect(validUser.email).not.toBe('bob@example.com');
   });
 });
+
+describe('message ordering', () => {
+  it('orders a question and its answer correctly even within the same millisecond', async () => {
+    const alice = await signUp(app);
+    const thread = await Conversation.create({ userId: alice.userId, title: 'Same tick' });
+    const at = new Date();
+
+    // A cached reply is persisted immediately after the question, so the pair
+    // really can share a timestamp. Sorting on createdAt alone leaves their
+    // order undefined and the transcript can render answer-before-question.
+    await Message.create([
+      {
+        conversationId: thread._id,
+        userId: alice.userId,
+        role: 'user',
+        content: 'Q',
+        createdAt: at,
+      },
+      {
+        conversationId: thread._id,
+        userId: alice.userId,
+        role: 'assistant',
+        content: 'A',
+        createdAt: at,
+      },
+    ]);
+
+    for (let i = 0; i < 5; i += 1) {
+      const res = await request(app)
+        .get(`/api/conversations/${thread._id}`)
+        .set('Authorization', `Bearer ${alice.accessToken}`);
+
+      expect(res.body.messages.map((m: { role: string }) => m.role)).toEqual(['user', 'assistant']);
+    }
+  });
+});
