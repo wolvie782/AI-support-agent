@@ -1,5 +1,10 @@
 import { Router, type Request, type Response } from 'express';
-import { sendMessageRequestSchema, type SendMessageRequest } from '@support/shared';
+import {
+  chatHistoryQuerySchema,
+  sendMessageRequestSchema,
+  type ChatHistoryQuery,
+  type SendMessageRequest,
+} from '@support/shared';
 import { z } from 'zod';
 import { getProvider } from '../../ai';
 import { logger } from '../../config/logger';
@@ -7,7 +12,7 @@ import { currentUserId, requireAuth } from '../../middleware/requireAuth';
 import { chatLimiter } from '../../middleware/rateLimit';
 import { validate } from '../../middleware/validate';
 import { toMessageDto } from '../conversations/conversation.service';
-import { prepareTurn, persistAssistantReply, sendMessage } from './chat.service';
+import { getChatHistory, prepareTurn, persistAssistantReply, sendMessage } from './chat.service';
 import { getQuotaStatus } from './quota.service';
 
 export const chatRouter = Router();
@@ -24,6 +29,18 @@ function readIdempotencyKey(req: Request): string | undefined {
 chatRouter.get('/quota', async (req: Request, res: Response) => {
   res.json(await getQuotaStatus(currentUserId(req)));
 });
+
+// Named by the brief. Returns the caller's chat log as a flat, newest-first
+// list across every thread, which is a different view from the conversation
+// routes rather than a duplicate of them.
+chatRouter.get(
+  '/history',
+  validate(chatHistoryQuerySchema, 'query'),
+  async (req: Request, res: Response) => {
+    const query = req.query as unknown as ChatHistoryQuery;
+    res.json(await getChatHistory(currentUserId(req), query));
+  },
+);
 
 chatRouter.post(
   '/send',

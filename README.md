@@ -33,9 +33,16 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Free-tier keys are at [openrouter.ai/keys](https://openrouter.ai/keys). Note the
-free tier allows **50 requests a day pooled across the whole account**, which is
-why the app caches answers and enforces a per-user daily cap.
+An OpenRouter account is free: sign up with email, GitHub or Google, then
+create a key at [openrouter.ai/keys](https://openrouter.ai/keys). No credits
+need to be purchased to use the `:free` model ids this project defaults to.
+
+Two things to know. The free tier allows **20 requests a minute and 50 a day,
+pooled across the whole account**, which is why the app caches answers and
+enforces a per-user daily cap. And some free endpoints stay unreachable until
+the matching option is enabled under
+[settings/privacy](https://openrouter.ai/settings/privacy), so check there
+first if a `:free` model 404s.
 
 ### Local development
 
@@ -210,6 +217,7 @@ server/src/
 | GET    | `/api/auth/me`               | Current user                 |
 | POST   | `/api/chat/send`             | Ask, buffered                |
 | POST   | `/api/chat/stream`           | Ask, streamed over SSE       |
+| GET    | `/api/chat/history`          | Flat chat log, newest first  |
 | GET    | `/api/chat/quota`            | Remaining messages today     |
 | GET    | `/api/conversations`         | History, keyset paginated    |
 | GET    | `/api/conversations/:id`     | One thread with its messages |

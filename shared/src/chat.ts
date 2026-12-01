@@ -71,6 +71,35 @@ export const conversationListSchema = z.object({
   nextCursor: z.string().nullable(),
 });
 
+/**
+ * A flat chronological log of everything one user has said and been told,
+ * newest first, across every thread.
+ *
+ * Distinct from the conversation endpoints, which are organised by thread.
+ * This is the "give me my chat logs" view, so each entry carries the title of
+ * the thread it came from and the log reads on its own.
+ */
+export const chatHistoryQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  /** Id of the last entry from the previous page. */
+  cursor: objectIdSchema.optional(),
+  /** Narrows the log to a single thread. */
+  conversationId: objectIdSchema.optional(),
+});
+
+export const chatHistoryEntrySchema = messageSchema.extend({
+  conversationTitle: z.string(),
+});
+
+export const chatHistorySchema = z.object({
+  messages: z.array(chatHistoryEntrySchema),
+  nextCursor: z.string().nullable(),
+});
+
+export type ChatHistoryQuery = z.infer<typeof chatHistoryQuerySchema>;
+export type ChatHistoryEntry = z.infer<typeof chatHistoryEntrySchema>;
+export type ChatHistory = z.infer<typeof chatHistorySchema>;
+
 export const messageListSchema = z.object({
   conversation: conversationSchema,
   messages: z.array(messageSchema),

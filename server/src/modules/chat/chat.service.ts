@@ -1,11 +1,11 @@
-import mongoose, { type Types } from 'mongoose';
-import type { Citation, SendMessageResponse } from '@support/shared';
+import mongoose, { type QueryFilter, type Types } from 'mongoose';
+import type { ChatHistory, ChatHistoryQuery, Citation, SendMessageResponse } from '@support/shared';
 import { getProvider } from '../../ai';
 import { buildMessages } from '../../ai/prompt';
 import type { ChatTurn } from '../../ai/provider';
 import { logger } from '../../config/logger';
 import { Conversation } from '../../db/models/Conversation';
-import { Message, type MessageDocument } from '../../db/models/Message';
+import { Message, type MessageAttrs, type MessageDocument } from '../../db/models/Message';
 import { AppError } from '../../utils/AppError';
 import { retrieve } from '../knowledge/retrieval.service';
 import {
@@ -19,6 +19,59 @@ import { assertWithinDailyQuota } from './quota.service';
 import { countConsecutiveUngrounded, detectEscalation, escalate } from './escalation.service';
 
 const HISTORY_LIMIT = 8;
+
+/**
+ * The user's whole chat log, newest first, across every thread.
+ *
+ * Paginated on _id rather than createdAt. ObjectIds embed their creation time
+ * and increase monotonically, so one indexed field gives both the ordering and
+ * a cursor that cannot land mid-tie, which createdAt alone can when two
+ * messages share a millisecond.
+ */
+export async function getChatHistory(
+  userId: string,
+  { limit, cursor, conversationId }: ChatHistoryQuery,
+): Promise<ChatHistory> {
+  const filter: QueryFilter<MessageAttrs> = { userId };
+
+  if (conversationId) {
+    // Resolved through the ownership check rather than trusted from the query
+    // string, so this cannot be used to read another user's thread.
+    const conversation = await requireOwnedConversation(conversationId, userId);
+    filter.conversationId = conversation._id;
+  }
+
+  if (cursor) filter._id = mongoose.trusted({ $lt: new mongoose.Types.ObjectId(cursor) });
+
+  const found = await Message.find(filter)
+    .sort({ _id: -1 })
+    .limit(limit + 1);
+
+  const hasMore = found.length > limit;
+  const page = hasMore ? found.slice(0, limit) : found;
+
+  // Titles fetched in one query keyed by the ids actually present, rather than
+  // one lookup per message.
+  const titles = new Map<string, string>();
+  const ids = [...new Set(page.map((m) => String(m.conversationId)))];
+
+  if (ids.length) {
+    const conversations = await Conversation.find({
+      _id: mongoose.trusted({ $in: ids.map((id) => new mongoose.Types.ObjectId(id)) }),
+      userId,
+    }).select('title');
+
+    for (const c of conversations) titles.set(String(c._id), c.title);
+  }
+
+  return {
+    messages: page.map((message) => ({
+      ...toMessageDto(message),
+      conversationTitle: titles.get(String(message.conversationId)) ?? 'Untitled conversation',
+    })),
+    nextCursor: hasMore && page.length ? String(page[page.length - 1]!._id) : null,
+  };
+}
 
 export interface PreparedTurn {
   conversationId: Types.ObjectId;

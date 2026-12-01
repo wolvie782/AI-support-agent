@@ -311,3 +311,110 @@ describe('streaming', () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe('chat history', () => {
+  it('returns the caller chat log newest first across every thread', async () => {
+    const user = await signUp(app);
+
+    await send(user.accessToken, { message: 'How do refunds work?' });
+    await send(user.accessToken, { message: 'How do I export my data?' });
+
+    const res = await request(app)
+      .get('/api/chat/history')
+      .set('Authorization', `Bearer ${user.accessToken}`);
+
+    expect(res.status).toBe(200);
+    // Two exchanges, so four messages.
+    expect(res.body.messages).toHaveLength(4);
+    expect(res.body.messages[0].content).not.toContain('How do refunds work?');
+    expect(res.body.messages.at(-1).content).toBe('How do refunds work?');
+  });
+
+  it('labels each entry with the thread it came from', async () => {
+    const user = await signUp(app);
+    await send(user.accessToken, { message: 'How do refunds work?' });
+
+    const res = await request(app)
+      .get('/api/chat/history')
+      .set('Authorization', `Bearer ${user.accessToken}`);
+
+    expect(res.body.messages[0].conversationTitle).toContain('refunds');
+  });
+
+  it('never leaks another user messages', async () => {
+    const alice = await signUp(app);
+    const bob = await signUp(app, { email: 'bob@example.com' });
+
+    await send(alice.accessToken, { message: 'How do refunds work?' });
+
+    const res = await request(app)
+      .get('/api/chat/history')
+      .set('Authorization', `Bearer ${bob.accessToken}`);
+
+    expect(res.body.messages).toHaveLength(0);
+  });
+
+  it('refuses to scope the log to a thread the caller does not own', async () => {
+    const alice = await signUp(app);
+    const bob = await signUp(app, { email: 'bob@example.com' });
+    const bobThread = await Conversation.create({ userId: bob.userId, title: 'Bob thread' });
+
+    const res = await request(app)
+      .get(`/api/chat/history?conversationId=${bobThread._id}`)
+      .set('Authorization', `Bearer ${alice.accessToken}`);
+
+    expect(res.status).toBe(404);
+  });
+
+  it('narrows the log to one thread when asked', async () => {
+    const user = await signUp(app);
+    const first = await send(user.accessToken, { message: 'How do refunds work?' });
+    await send(user.accessToken, { message: 'How do I export my data?' });
+
+    const res = await request(app)
+      .get(`/api/chat/history?conversationId=${first.body.conversation.id}`)
+      .set('Authorization', `Bearer ${user.accessToken}`);
+
+    expect(res.body.messages).toHaveLength(2);
+    expect(
+      res.body.messages.every(
+        (m: { conversationId: string }) => m.conversationId === first.body.conversation.id,
+      ),
+    ).toBe(true);
+  });
+
+  it('pages with a cursor without repeating or dropping an entry', async () => {
+    const user = await signUp(app);
+    await send(user.accessToken, { message: 'How do refunds work?' });
+    await send(user.accessToken, { message: 'How do I export my data?' });
+
+    const first = await request(app)
+      .get('/api/chat/history?limit=2')
+      .set('Authorization', `Bearer ${user.accessToken}`);
+
+    expect(first.body.messages).toHaveLength(2);
+    expect(first.body.nextCursor).toBeTruthy();
+
+    const second = await request(app)
+      .get(`/api/chat/history?limit=2&cursor=${first.body.nextCursor}`)
+      .set('Authorization', `Bearer ${user.accessToken}`);
+
+    const ids = [...first.body.messages, ...second.body.messages].map((m: { id: string }) => m.id);
+    expect(new Set(ids).size).toBe(4);
+  });
+
+  it('rejects a malformed cursor', async () => {
+    const user = await signUp(app);
+
+    const res = await request(app)
+      .get('/api/chat/history?cursor=not-an-id')
+      .set('Authorization', `Bearer ${user.accessToken}`);
+
+    expect(res.status).toBe(400);
+  });
+
+  it('requires authentication', async () => {
+    const res = await request(app).get('/api/chat/history');
+    expect(res.status).toBe(401);
+  });
+});
