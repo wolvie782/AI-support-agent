@@ -14,7 +14,10 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspaces --if-present",
-    "build": "npm run build -w @support/server && npm run build -w @support/client",
+    "build": "npm run build:server && npm run build:client",
+    "build:server": "npm run build -w @support/server",
+    "build:client": "npm run build -w @support/client",
+    "start": "node server/dist/index.js",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "lint": "eslint .",

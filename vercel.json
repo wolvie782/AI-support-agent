@@ -1,0 +1,35 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build:client",
+  "outputDirectory": "client/dist",
+
+  "rewrites": [
+    {
+      "comment": "Point this at the deployed backend. Keeping the API on the same origin as the page means no CORS preflight, and the SameSite=Strict refresh cookie keeps working, which it would not across origins.",
+      "source": "/api/:path*",
+      "destination": "https://REPLACE-WITH-BACKEND-HOST/api/:path*"
+    },
+    {
+      "comment": "SPA fallback. Vercel serves real files first, so this only catches client-side routes such as /chat/<id> on a hard refresh.",
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ],
+
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    }
+  ]
+}
