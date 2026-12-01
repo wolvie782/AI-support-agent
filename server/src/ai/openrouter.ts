@@ -74,7 +74,16 @@ export class OpenRouterProvider implements AIProvider {
       messages: request.messages,
       stream,
       temperature: 0.2,
-      max_tokens: 800,
+      // Reasoning models stream their chain of thought as `delta.reasoning`
+      // while `delta.content` stays empty, and that thinking is charged
+      // against the same max_tokens budget as the answer. On a support prompt
+      // carrying retrieved context, the reasoning alone exhausted the budget
+      // and the reply came back empty. Asking for it to be excluded keeps the
+      // budget for the answer, which is the only part anyone sees.
+      reasoning: { exclude: true },
+      // Generous because every model in the default list is free, and running
+      // out mid-answer is far worse than an unused allowance.
+      max_tokens: 2000,
     });
   }
 
@@ -173,6 +182,7 @@ export class OpenRouterProvider implements AIProvider {
 
     const reader = body.pipeThrough(new TextDecoderStream()).getReader();
     let buffer = '';
+    let produced = 0;
     let usage: CompletionUsage = {
       model: env.OPENROUTER_MODELS[0] ?? 'unknown',
       tokensIn: null,
@@ -223,11 +233,29 @@ export class OpenRouterProvider implements AIProvider {
           if (payload.usage || payload.model) usage = this.usageFrom(payload, usage.model);
 
           const delta = payload.choices?.[0]?.delta?.content;
-          if (delta) yield delta;
+          if (delta) {
+            produced += delta.length;
+            yield delta;
+          }
         }
       }
     } finally {
       await reader.cancel().catch(() => undefined);
+    }
+
+    // A stream that ends having emitted nothing is a failure, but it arrives
+    // looking like success: HTTP 200, well-formed frames, a clean close. Left
+    // unchecked the caller saves no message and the user is simply left
+    // staring at an empty bubble with no error anywhere. `length` here means
+    // the budget ran out before any answer was produced.
+    if (produced === 0) {
+      logger.error(
+        { model: usage.model, finishReason: usage.finishReason },
+        'upstream stream closed without producing any content',
+      );
+      throw AppError.upstreamUnavailable(
+        'The assistant did not return an answer. Please try again.',
+      );
     }
 
     return usage;
