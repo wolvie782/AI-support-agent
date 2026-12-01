@@ -18,6 +18,7 @@ FROM nginx:1.29-alpine AS runtime
 
 COPY --from=build /app/client/dist /usr/share/nginx/html
 COPY client/nginx.conf /etc/nginx/conf.d/default.conf
+COPY client/security-headers.conf /etc/nginx/snippets/security-headers.conf
 
 # Listens on 8080 so the process does not need the privileges that binding a
 # port below 1024 requires.
