@@ -32,6 +32,15 @@ const envSchema = z.object({
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(7),
 
+  // Tunable because the right ceiling differs by environment. An end to end
+  // suite signs up dozens of accounts from one address and would otherwise
+  // trip the credential limiter, and a deployment behind a shared egress IP
+  // has the same problem with real users.
+  RATE_LIMIT_GLOBAL_MAX: z.coerce.number().int().positive().default(300),
+  RATE_LIMIT_AUTH_MAX: z.coerce.number().int().positive().default(10),
+  RATE_LIMIT_AUTH_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
+  RATE_LIMIT_CHAT_MAX: z.coerce.number().int().positive().default(20),
+
   BCRYPT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
   MAX_FAILED_LOGINS: z.coerce.number().int().positive().default(5),
   ACCOUNT_LOCK_MINUTES: z.coerce.number().int().positive().default(15),

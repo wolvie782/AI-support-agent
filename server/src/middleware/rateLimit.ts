@@ -1,7 +1,7 @@
 import rateLimit, { ipKeyGenerator, type Options } from 'express-rate-limit';
 import type { Request, Response } from 'express';
 import { ErrorCode } from '@support/shared';
-import { isTest } from '../config/env';
+import { env, isTest } from '../config/env';
 
 function handler(req: Request, res: Response) {
   res.status(429).json({
@@ -26,14 +26,17 @@ function make(options: Partial<Options> & { windowMs: number; limit: number }) {
 }
 
 /** Blunt ceiling so a single address cannot saturate the process. */
-export const globalLimiter = make({ windowMs: 60_000, limit: 300 });
+export const globalLimiter = make({ windowMs: 60_000, limit: env.RATE_LIMIT_GLOBAL_MAX });
 
 /**
  * Credential endpoints are the brute force surface, so they are far tighter
  * than the rest of the API. Counting successes as well as failures stops an
  * attacker from resetting the window with a known-good login.
  */
-export const authLimiter = make({ windowMs: 15 * 60_000, limit: 10 });
+export const authLimiter = make({
+  windowMs: env.RATE_LIMIT_AUTH_WINDOW_MINUTES * 60_000,
+  limit: env.RATE_LIMIT_AUTH_MAX,
+});
 
 /**
  * Keyed by user rather than address: the upstream model quota is shared across
@@ -42,6 +45,6 @@ export const authLimiter = make({ windowMs: 15 * 60_000, limit: 10 });
  */
 export const chatLimiter = make({
   windowMs: 60_000,
-  limit: 20,
+  limit: env.RATE_LIMIT_CHAT_MAX,
   keyGenerator: (req: Request) => req.user?.id ?? ipKeyGenerator(req.ip ?? ''),
 });
