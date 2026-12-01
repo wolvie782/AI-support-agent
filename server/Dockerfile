@@ -1,0 +1,61 @@
+# syntax=docker/dockerfile:1
+
+# Debian rather than Alpine on purpose: onnxruntime-node, which runs the
+# embedding model, and the native bcrypt binding both link against glibc and
+# will not load on musl.
+FROM node:26-bookworm-slim AS deps
+WORKDIR /app
+
+# Native modules need a toolchain to build, which is why this happens in a
+# stage that is thrown away rather than in the runtime image.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends python3 make g++ \
+  && rm -rf /var/lib/apt/lists/*
+
+COPY package.json package-lock.json ./
+COPY shared/package.json shared/
+COPY server/package.json server/
+COPY client/package.json client/
+
+# Only the server workspace is installed, and the client is left out of the
+# runtime image entirely.
+RUN npm ci --workspace @support/server --include-workspace-root
+
+FROM deps AS build
+WORKDIR /app
+COPY shared/ shared/
+COPY server/ server/
+COPY tsconfig.base.json ./
+RUN npm run build --workspace @support/server
+
+FROM node:26-bookworm-slim AS runtime
+WORKDIR /app
+ENV NODE_ENV=production
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends dumb-init \
+  && rm -rf /var/lib/apt/lists/*
+
+COPY package.json package-lock.json ./
+COPY shared/package.json shared/
+COPY server/package.json server/
+COPY client/package.json client/
+RUN npm ci --omit=dev --workspace @support/server --include-workspace-root \
+  && npm cache clean --force
+
+COPY --from=build /app/server/dist ./server/dist
+# The knowledge base is markdown read at runtime by the seed step, so it is
+# copied rather than bundled.
+COPY server/src/modules/knowledge/data ./server/dist/data
+
+# The node user ships with the image. Running as root would mean a process
+# compromise starts with full control of the container.
+RUN mkdir -p /app/.models && chown -R node:node /app
+USER node
+
+EXPOSE 4000
+
+# PID 1 in a container does not reap children or forward signals by default,
+# which breaks graceful shutdown on SIGTERM.
+ENTRYPOINT ["dumb-init", "--"]
+CMD ["node", "server/dist/index.js"]
