@@ -4,6 +4,7 @@ import { BarChart3, LogOut, Menu, Moon, Sparkles, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useTheme } from '@/lib/useTheme';
+import { DESKTOP_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useQuota } from '@/features/chat/useConversations';
 import { Sidebar, SidebarCloseButton } from '@/features/conversations/Sidebar';
@@ -17,6 +18,7 @@ export function AppShell() {
   const toast = useToast();
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
 
   // A left-open drawer after navigating on mobile hides the thing the user
   // just asked to see.
@@ -34,13 +36,17 @@ export function AppShell() {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-canvas">
-      {/* Permanent on desktop, a drawer below it. */}
-      <aside className="hidden w-72 shrink-0 border-r border-border-subtle lg:block">
-        <Sidebar />
-      </aside>
+      {/* Mounted for one layout or the other, never both. Hiding a second
+          copy with CSS leaves it in the DOM, and each copy brings its own
+          dialogs and its own duplicated field ids. */}
+      {isDesktop && (
+        <aside className="w-72 shrink-0 border-r border-border-subtle">
+          <Sidebar />
+        </aside>
+      )}
 
-      {menuOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden">
+      {!isDesktop && menuOpen && (
+        <div className="fixed inset-0 z-40">
           <button
             type="button"
             aria-label="Close menu"

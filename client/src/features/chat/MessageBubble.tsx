@@ -99,8 +99,9 @@ export function MessageBubble({ message, onFeedback }: MessageBubbleProps) {
 
         <CitationChips citations={message.citations} />
 
-        {/* Revealed on hover for pointer users, but always reachable by keyboard. */}
-        <div className="mt-2 flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+        {/* Revealed on hover for pointer users, always reachable by keyboard,
+            and always visible on touch, which has no hover state at all. */}
+        <div className="mt-2 flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
           <button
             type="button"
             onClick={copy}

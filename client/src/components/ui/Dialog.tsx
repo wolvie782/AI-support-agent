@@ -56,7 +56,10 @@ export function Dialog({
     return () => dialog.removeEventListener('cancel', handleCancel);
   }, [loading, onCancel]);
 
-  if (typeof document === 'undefined') return null;
+  // A closed <dialog> still keeps its contents in the DOM, where they remain
+  // reachable by label and by id even though nobody can see them. Not
+  // rendering it at all keeps the accessibility tree honest.
+  if (!open || typeof document === 'undefined') return null;
 
   return createPortal(
     <dialog

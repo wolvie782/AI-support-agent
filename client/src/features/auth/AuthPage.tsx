@@ -11,6 +11,21 @@ interface AuthPageProps {
   mode: 'login' | 'signup';
 }
 
+/**
+ * One field can fail several rules at once. A short password without a digit
+ * reports both, and keeping the last one tells the user to "include at least
+ * one number" while saying nothing about the length, which is the bigger
+ * problem. The first issue is the most fundamental, so that is the one shown.
+ */
+function firstIssuePerField(issues: readonly { path: PropertyKey[]; message: string }[]) {
+  const errors: Record<string, string> = {};
+  for (const issue of issues) {
+    const key = issue.path.join('.');
+    errors[key] ??= issue.message;
+  }
+  return errors;
+}
+
 export function AuthPage({ mode }: AuthPageProps) {
   const isSignup = mode === 'signup';
   const { user, initialising, login, signup } = useAuth();
@@ -43,11 +58,7 @@ export function AuthPage({ mode }: AuthPageProps) {
     const parsed = schema.safeParse(payload);
 
     if (!parsed.success) {
-      setErrors(
-        Object.fromEntries(
-          parsed.error.issues.map((i) => [i.path.join('.'), i.message]),
-        ),
-      );
+      setErrors(firstIssuePerField(parsed.error.issues));
       return;
     }
 

@@ -141,7 +141,10 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                   </span>
                 </NavLink>
 
-                <div className="absolute right-1.5 top-1.5 flex gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+                {/* Revealed on hover to keep the list calm, but a touch
+                    device has no hover state, which would leave rename and
+                    delete permanently invisible there. */}
+                <div className="absolute right-1.5 top-1.5 flex gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
                   <button
                     type="button"
                     onClick={() => {

@@ -146,5 +146,10 @@ export function fieldErrors(error: unknown): Record<string, string> {
   if (!axios.isAxiosError<ApiError>(error)) return {};
 
   const details = error.response?.data?.error?.details ?? [];
-  return Object.fromEntries(details.map((d) => [d.path, d.message]));
+
+  // First issue wins. A field can break several rules at once, and the last
+  // one is usually the least important.
+  const errors: Record<string, string> = {};
+  for (const detail of details) errors[detail.path] ??= detail.message;
+  return errors;
 }
