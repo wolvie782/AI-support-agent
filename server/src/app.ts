@@ -8,6 +8,7 @@ import { requestId } from './middleware/requestId';
 import { globalLimiter } from './middleware/rateLimit';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { authRouter } from './modules/auth/auth.routes';
+import { conversationRouter, messageRouter } from './modules/conversations/conversation.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -61,6 +62,8 @@ export function createApp(): Express {
 
   app.use(globalLimiter);
   app.use('/api/auth', authRouter);
+  app.use('/api/conversations', conversationRouter);
+  app.use('/api/messages', messageRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
