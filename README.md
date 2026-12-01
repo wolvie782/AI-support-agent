@@ -157,8 +157,7 @@ Two OpenRouter details that break naive clients, both handled:
 
 1. The stream carries `: OPENROUTER PROCESSING` keepalive comments. Handing one
    to `JSON.parse` throws and kills the response mid-answer.
-2. **Mid-stream errors arrive as an ordinary chunk while the HTTP status stays
-   200.** Checking `res.ok` alone silently truncates the answer and reports
+2. **Mid-stream errors arrive as an ordinary chunk while the HTTP status stays 200.** Checking `res.ok` alone silently truncates the answer and reports
    success.
 
 ### Staying inside the free tier
@@ -202,23 +201,23 @@ server/src/
 
 ### API
 
-| Method | Route | Purpose |
-| --- | --- | --- |
-| POST | `/api/auth/signup` | Create an account |
-| POST | `/api/auth/login` | Sign in |
-| POST | `/api/auth/refresh` | Rotate tokens |
-| POST | `/api/auth/logout` | Revoke the session |
-| GET | `/api/auth/me` | Current user |
-| POST | `/api/chat/send` | Ask, buffered |
-| POST | `/api/chat/stream` | Ask, streamed over SSE |
-| GET | `/api/chat/quota` | Remaining messages today |
-| GET | `/api/conversations` | History, keyset paginated |
-| GET | `/api/conversations/:id` | One thread with its messages |
-| PATCH | `/api/conversations/:id` | Rename |
-| DELETE | `/api/conversations/:id` | Delete |
-| PATCH | `/api/messages/:id/feedback` | Rate an answer |
-| GET | `/api/metrics` | Dashboard, admin only |
-| GET | `/api/health` | Liveness and database state |
+| Method | Route                        | Purpose                      |
+| ------ | ---------------------------- | ---------------------------- |
+| POST   | `/api/auth/signup`           | Create an account            |
+| POST   | `/api/auth/login`            | Sign in                      |
+| POST   | `/api/auth/refresh`          | Rotate tokens                |
+| POST   | `/api/auth/logout`           | Revoke the session           |
+| GET    | `/api/auth/me`               | Current user                 |
+| POST   | `/api/chat/send`             | Ask, buffered                |
+| POST   | `/api/chat/stream`           | Ask, streamed over SSE       |
+| GET    | `/api/chat/quota`            | Remaining messages today     |
+| GET    | `/api/conversations`         | History, keyset paginated    |
+| GET    | `/api/conversations/:id`     | One thread with its messages |
+| PATCH  | `/api/conversations/:id`     | Rename                       |
+| DELETE | `/api/conversations/:id`     | Delete                       |
+| PATCH  | `/api/messages/:id/feedback` | Rate an answer               |
+| GET    | `/api/metrics`               | Dashboard, admin only        |
+| GET    | `/api/health`                | Liveness and database state  |
 
 ---
 
