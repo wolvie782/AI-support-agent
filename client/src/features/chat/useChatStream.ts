@@ -128,9 +128,7 @@ export function useChatStream() {
               // The saved message replaces the streamed text in place, so the
               // bubble does not blank out and refill while a refetch lands.
               queryClient.setQueryData<MessageList>(key, (current) =>
-                current
-                  ? { ...current, messages: [...current.messages, saved] }
-                  : current,
+                current ? { ...current, messages: [...current.messages, saved] } : current,
               );
             }
 

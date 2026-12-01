@@ -34,9 +34,7 @@ function CitationChips({ citations }: { citations: Citation[] }) {
               {/* The section, not the document. Several chunks of one page
                   otherwise render as identical chips that say nothing about
                   which part the answer came from. */}
-              <span className="max-w-[11rem] truncate">
-                {citation.section || citation.title}
-              </span>
+              <span className="max-w-[11rem] truncate">{citation.section || citation.title}</span>
             </button>
           );
         })}

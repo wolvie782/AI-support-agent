@@ -26,7 +26,9 @@ describe('sending a message', () => {
   it('answers from the knowledge base and starts a conversation', async () => {
     const user = await signUp(app);
 
-    const res = await send(user.accessToken, { message: 'How long do I have to ask for a refund?' });
+    const res = await send(user.accessToken, {
+      message: 'How long do I have to ask for a refund?',
+    });
 
     expect(res.status).toBe(200);
     expect(res.body.assistantMessage.content).toContain('14 days');

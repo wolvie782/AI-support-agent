@@ -64,7 +64,9 @@ export async function getDashboardMetrics(days = 14): Promise<DashboardMetrics> 
       {
         $group: {
           _id: null,
-          tokens: { $sum: { $add: [{ $ifNull: ['$tokensIn', 0] }, { $ifNull: ['$tokensOut', 0] }] } },
+          tokens: {
+            $sum: { $add: [{ $ifNull: ['$tokensIn', 0] }, { $ifNull: ['$tokensOut', 0] }] },
+          },
           cost: { $sum: { $ifNull: ['$costUsd', 0] } },
           cached: { $sum: { $cond: ['$servedFromCache', 1, 0] } },
         },
@@ -80,7 +82,10 @@ export async function getDashboardMetrics(days = 14): Promise<DashboardMetrics> 
       .lean(),
 
     Message.countDocuments(assistantFilter),
-    Message.countDocuments({ ...assistantFilter, 'citations.0': mongoose.trusted({ $exists: true }) }),
+    Message.countDocuments({
+      ...assistantFilter,
+      'citations.0': mongoose.trusted({ $exists: true }),
+    }),
     Message.countDocuments({ ...assistantFilter, feedback: 'down' }),
     Conversation.countDocuments({ status: 'escalated' }),
 
@@ -119,7 +124,9 @@ export async function getDashboardMetrics(days = 14): Promise<DashboardMetrics> 
       cacheHitRate: pct(usage.cached, assistantTotal),
       avgLatencyMs: latencyValues.length ? Math.round(total / latencyValues.length) : 0,
       p95LatencyMs: latencyValues.length
-        ? (latencyValues[Math.min(latencyValues.length - 1, Math.floor(latencyValues.length * 0.95))] ?? 0)
+        ? (latencyValues[
+            Math.min(latencyValues.length - 1, Math.floor(latencyValues.length * 0.95))
+          ] ?? 0)
         : 0,
     },
     quality: {

@@ -4,7 +4,9 @@ import { Bm25Index, cosineSimilarity } from '../../src/modules/knowledge/lexical
 
 describe('chunker', () => {
   it('splits on headings and keeps the heading with the body', () => {
-    const chunks = chunkMarkdown('# Doc\n\n## Refunds\n\nWe refund within 14 days.\n\n## Billing\n\nCharged monthly.');
+    const chunks = chunkMarkdown(
+      '# Doc\n\n## Refunds\n\nWe refund within 14 days.\n\n## Billing\n\nCharged monthly.',
+    );
 
     const refunds = chunks.find((c) => c.section === 'Refunds');
     expect(refunds?.content).toContain('Refunds');
@@ -60,7 +62,10 @@ describe('bm25', () => {
   const index = new Bm25Index([
     { id: 'refund', tokens: tokenize('refunds are issued within 14 days to the original card') },
     { id: 'billing', tokens: tokenize('plans are charged monthly on the same calendar day') },
-    { id: 'errors', tokens: tokenize('E_QUOTA_EXCEEDED means the workspace is over its storage limit') },
+    {
+      id: 'errors',
+      tokens: tokenize('E_QUOTA_EXCEEDED means the workspace is over its storage limit'),
+    },
   ]);
 
   it('ranks the matching document first', () => {

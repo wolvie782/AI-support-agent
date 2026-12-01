@@ -74,7 +74,11 @@ export function Composer({
             disabled={disabled}
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={disabled ? (disabledReason ?? 'Unavailable') : 'Ask about billing, your account, anything…'}
+            placeholder={
+              disabled
+                ? (disabledReason ?? 'Unavailable')
+                : 'Ask about billing, your account, anything…'
+            }
             className="scrollbar-slim max-h-[200px] flex-1 resize-none bg-transparent px-2 py-2 text-[0.9375rem] text-ink outline-none placeholder:text-ink-faint disabled:cursor-not-allowed"
           />
 
@@ -100,9 +104,7 @@ export function Composer({
         </div>
 
         <div className="mt-1.5 flex items-center justify-between px-1 text-[0.6875rem] text-ink-faint">
-          <span>
-            {disabled ? disabledReason : 'Enter to send, Shift and Enter for a new line'}
-          </span>
+          <span>{disabled ? disabledReason : 'Enter to send, Shift and Enter for a new line'}</span>
           {trimmed.length > MAX_MESSAGE_LENGTH * 0.8 && (
             <span className={cn(tooLong && 'font-medium text-danger')}>
               {trimmed.length} / {MAX_MESSAGE_LENGTH}

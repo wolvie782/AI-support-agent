@@ -29,7 +29,10 @@ export function chunkMarkdown(markdown: string): Chunk[] {
   if (current.body.join('').trim()) sections.push(current);
 
   return sections.flatMap(({ heading, body }) => {
-    const text = body.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    const text = body
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
     if (!text) return [];
 
     return splitLongText(text).map((content) => ({
@@ -67,10 +70,48 @@ function splitLongText(text: string): string[] {
 }
 
 const STOP_WORDS = new Set([
-  'a', 'an', 'and', 'are', 'as', 'at', 'be', 'but', 'by', 'can', 'do', 'does', 'for', 'from',
-  'has', 'have', 'how', 'i', 'if', 'in', 'is', 'it', 'me', 'my', 'of', 'on', 'or', 'that',
-  'the', 'this', 'to', 'was', 'what', 'when', 'where', 'which', 'who', 'why', 'will', 'with',
-  'you', 'your',
+  'a',
+  'an',
+  'and',
+  'are',
+  'as',
+  'at',
+  'be',
+  'but',
+  'by',
+  'can',
+  'do',
+  'does',
+  'for',
+  'from',
+  'has',
+  'have',
+  'how',
+  'i',
+  'if',
+  'in',
+  'is',
+  'it',
+  'me',
+  'my',
+  'of',
+  'on',
+  'or',
+  'that',
+  'the',
+  'this',
+  'to',
+  'was',
+  'what',
+  'when',
+  'where',
+  'which',
+  'who',
+  'why',
+  'will',
+  'with',
+  'you',
+  'your',
 ]);
 
 /**

@@ -70,7 +70,9 @@ export async function prepareTurn(
     ...(idempotencyKey ? { idempotencyKey } : {}),
   });
 
-  const ungrounded = grounded ? 0 : (await countConsecutiveUngrounded(conversation._id, userId)) + 1;
+  const ungrounded = grounded
+    ? 0
+    : (await countConsecutiveUngrounded(conversation._id, userId)) + 1;
   const reason = detectEscalation(text, ungrounded);
   const escalation = reason
     ? await escalate(
@@ -100,9 +102,7 @@ async function loadHistory(conversationId: Types.ObjectId, userId: string): Prom
     .limit(HISTORY_LIMIT)
     .select('role content');
 
-  return recent
-    .reverse()
-    .map((m) => ({ role: m.role as ChatTurn['role'], content: m.content }));
+  return recent.reverse().map((m) => ({ role: m.role as ChatTurn['role'], content: m.content }));
 }
 
 async function findReplay(

@@ -81,7 +81,10 @@ export async function escalate(
       priority: reason === 'frustration' ? 'high' : 'normal',
     });
 
-    await Conversation.updateOne({ _id: conversationId, userId }, { $set: { status: 'escalated' } });
+    await Conversation.updateOne(
+      { _id: conversationId, userId },
+      { $set: { status: 'escalated' } },
+    );
 
     return {
       ticketId: String(ticket._id),

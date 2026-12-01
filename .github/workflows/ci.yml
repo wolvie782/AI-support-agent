@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '26'
+
+jobs:
+  verify:
+    name: Lint, types and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      # ci rather than install, so the lockfile is authoritative and a drifted
+      # dependency fails here instead of resolving to something nobody tested.
+      - run: npm ci
+
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run format:check
+
+      - name: Unit and integration tests
+        run: npm test
+        env:
+          # The suite spins up its own in-memory mongo and never reaches the
+          # network, so no services and no API key are needed.
+          CI: 'true'
+
+      - run: npm run build
+
+  e2e:
+    name: End to end
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      - name: Start the stack
+        env:
+          # Raised for the suite, which signs up many accounts from one
+          # address. Not a production setting.
+          RATE_LIMIT_AUTH_MAX: '500'
+          RATE_LIMIT_GLOBAL_MAX: '5000'
+          RATE_LIMIT_CHAT_MAX: '500'
+          JWT_ACCESS_SECRET: ci-only-secret-value-at-least-32-chars
+        run: docker compose up -d --build
+
+      - name: Wait for the app
+        run: timeout 300 bash -c 'until curl -sf http://localhost:8080/api/health; do sleep 3; done'
+
+      - name: Run end to end tests
+        run: npx playwright test
+        env:
+          E2E_BASE_URL: http://localhost:8080
+          CI: 'true'
+
+      - name: Collect server logs on failure
+        if: failure()
+        run: docker compose logs --no-color > server-logs.txt
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-failure
+          path: |
+            playwright-report/
+            test-results/
+            server-logs.txt
+          retention-days: 7
+
+      - if: always()
+        run: docker compose down -v
+
+  image-scan:
+    name: Image vulnerability scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build server image
+        run: docker build -f server/Dockerfile -t support-server:ci .
+
+      # Catches a known CVE in a base image or a transitive dependency before
+      # it ships, which lint and tests cannot see.
+      - name: Scan for known vulnerabilities
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: support-server:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'

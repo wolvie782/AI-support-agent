@@ -14,11 +14,7 @@ const rangeSchema = z.object({
   days: z.coerce.number().int().min(1).max(90).default(14),
 });
 
-metricsRouter.get(
-  '/',
-  validate(rangeSchema, 'query'),
-  async (req: Request, res: Response) => {
-    const { days } = req.query as unknown as { days: number };
-    res.json(await getDashboardMetrics(days));
-  },
-);
+metricsRouter.get('/', validate(rangeSchema, 'query'), async (req: Request, res: Response) => {
+  const { days } = req.query as unknown as { days: number };
+  res.json(await getDashboardMetrics(days));
+});

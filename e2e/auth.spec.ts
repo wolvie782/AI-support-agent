@@ -48,7 +48,9 @@ test.describe('authentication', () => {
     await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
   });
 
-  test('shows a field error for a weak password without contacting the server', async ({ page }) => {
+  test('shows a field error for a weak password without contacting the server', async ({
+    page,
+  }) => {
     await page.goto('/signup');
     await page.getByLabel('Name').fill('Test User');
     await page.getByLabel('Email').fill(uniqueEmail('weak'));

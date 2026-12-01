@@ -1,14 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ArrowLeft } from 'lucide-react';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { api } from '@/lib/apiClient';
@@ -67,7 +59,10 @@ export function AdminPage() {
         </div>
 
         {isError && (
-          <div role="alert" className="rounded-[--radius-card] border border-danger/40 bg-danger-soft p-4 text-sm">
+          <div
+            role="alert"
+            className="rounded-[--radius-card] border border-danger/40 bg-danger-soft p-4 text-sm"
+          >
             Could not load metrics. You may not have access to this page.
           </div>
         )}
@@ -104,10 +99,7 @@ export function AdminPage() {
                 value={percent(data.quality.escalationRate)}
                 hint="Handed to a human"
               />
-              <Stat
-                label="Rated unhelpful"
-                value={percent(data.quality.thumbsDownRate)}
-              />
+              <Stat label="Rated unhelpful" value={percent(data.quality.thumbsDownRate)} />
               <Stat
                 label="Served from cache"
                 value={percent(data.usage.cacheHitRate)}
@@ -200,9 +192,7 @@ export function AdminPage() {
                   })}
                 </ul>
               ) : (
-                <p className="py-8 text-center text-sm text-ink-faint">
-                  Nothing retrieved yet.
-                </p>
+                <p className="py-8 text-center text-sm text-ink-faint">Nothing retrieved yet.</p>
               )}
             </section>
           </>

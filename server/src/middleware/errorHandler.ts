@@ -69,7 +69,9 @@ function normalise(err: unknown): AppError {
   // Duplicate key. The offending field is safe to name, its value is not.
   if (typeof err === 'object' && err !== null && (err as { code?: number }).code === 11000) {
     const key = Object.keys((err as { keyPattern?: Record<string, number> }).keyPattern ?? {})[0];
-    return AppError.conflict(key ? `That ${key} is already in use.` : 'That value is already in use.');
+    return AppError.conflict(
+      key ? `That ${key} is already in use.` : 'That value is already in use.',
+    );
   }
 
   return new AppError(500, ErrorCode.INTERNAL, 'Something went wrong on our end.');
@@ -79,12 +81,7 @@ export function notFoundHandler(req: Request, _res: Response, next: NextFunction
   next(AppError.notFound(`No route for ${req.method} ${req.path}`));
 }
 
-export function errorHandler(
-  err: unknown,
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): void {
+export function errorHandler(err: unknown, req: Request, res: Response, next: NextFunction): void {
   if (res.headersSent) {
     // Mid-stream failure on an SSE response. The stream handler owns the
     // error event, so hand off to Express to tear the socket down.

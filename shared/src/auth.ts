@@ -18,11 +18,7 @@ export const passwordSchema = z
   .refine((v) => /[a-zA-Z]/.test(v), 'include at least one letter')
   .refine((v) => /\d/.test(v), 'include at least one number');
 
-export const nameSchema = z
-  .string()
-  .trim()
-  .min(1, 'name is required')
-  .max(80, 'name is too long');
+export const nameSchema = z.string().trim().min(1, 'name is required').max(80, 'name is too long');
 
 export const signupRequestSchema = z.strictObject({
   name: nameSchema,

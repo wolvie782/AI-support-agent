@@ -52,7 +52,8 @@ export function ChatPage() {
   const { data, isLoading } = useConversation(conversationId);
   const { data: quota } = useQuota();
   const feedback = useMessageFeedback();
-  const { send, stop, streaming, pendingQuestion, error, clearError, isStreaming } = useChatStream();
+  const { send, stop, streaming, pendingQuestion, error, clearError, isStreaming } =
+    useChatStream();
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const [pinnedToBottom, setPinnedToBottom] = useState(true);

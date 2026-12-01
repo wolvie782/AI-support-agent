@@ -68,9 +68,7 @@ export async function retrieve(question: string): Promise<RetrievalResult> {
   if (!corpus.chunks.length) return { citations: [], grounded: false };
 
   const lexicalScores = corpus.bm25.score(question);
-  const lexicalRanking = [...lexicalScores.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .map(([id]) => id);
+  const lexicalRanking = [...lexicalScores.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
 
   const queryVector = await embed(question);
   const semanticScores = new Map<string, number>();

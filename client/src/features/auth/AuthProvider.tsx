@@ -8,12 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { AuthResponse, LoginRequest, PublicUser, SignupRequest } from '@support/shared';
-import {
-  api,
-  restoreSession,
-  setAccessToken,
-  setSessionLostHandler,
-} from '@/lib/apiClient';
+import { api, restoreSession, setAccessToken, setSessionLostHandler } from '@/lib/apiClient';
 
 interface AuthContextValue {
   user: PublicUser | null;

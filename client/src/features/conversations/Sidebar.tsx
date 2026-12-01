@@ -108,7 +108,10 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         )}
       </div>
 
-      <nav aria-label="Conversation history" className="scrollbar-slim min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+      <nav
+        aria-label="Conversation history"
+        className="scrollbar-slim min-h-0 flex-1 overflow-y-auto px-2 pb-3"
+      >
         {isLoading ? (
           <ConversationListSkeleton />
         ) : !filtered.length ? (

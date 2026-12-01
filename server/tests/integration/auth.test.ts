@@ -241,10 +241,7 @@ describe('refresh rotation', () => {
 
     const res = await request(app)
       .post('/api/auth/refresh')
-      .set('Cookie', [
-        `refresh_token=${session.refreshToken}`,
-        `csrf_token=${session.csrfToken}`,
-      ]);
+      .set('Cookie', [`refresh_token=${session.refreshToken}`, `csrf_token=${session.csrfToken}`]);
 
     expect(res.status).toBe(403);
   });
@@ -254,10 +251,7 @@ describe('refresh rotation', () => {
 
     const res = await request(app)
       .post('/api/auth/refresh')
-      .set('Cookie', [
-        `refresh_token=${session.refreshToken}`,
-        `csrf_token=${session.csrfToken}`,
-      ])
+      .set('Cookie', [`refresh_token=${session.refreshToken}`, `csrf_token=${session.csrfToken}`])
       .set('x-csrf-token', 'not-the-right-value');
 
     expect(res.status).toBe(403);

@@ -1,9 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type {
-  ChatMessage,
-  ConversationList,
-  MessageList,
-} from '@support/shared';
+import type { ChatMessage, ConversationList, MessageList } from '@support/shared';
 import { api } from '@/lib/apiClient';
 
 export const conversationKeys = {
@@ -110,9 +106,7 @@ export function useMessageFeedback() {
         current
           ? {
               ...current,
-              messages: current.messages.map((m) =>
-                m.id === messageId ? { ...m, feedback } : m,
-              ),
+              messages: current.messages.map((m) => (m.id === messageId ? { ...m, feedback } : m)),
             }
           : current,
       );

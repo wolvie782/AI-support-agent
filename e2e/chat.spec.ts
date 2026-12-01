@@ -30,7 +30,9 @@ test.describe('chat', () => {
     await signUp(page);
     await ask(page, 'What is the capital of Peru?');
 
-    await expect(page.getByText(/don't have any documentation|pass this to a member/i)).toBeVisible();
+    await expect(
+      page.getByText(/don't have any documentation|pass this to a member/i),
+    ).toBeVisible();
     await expect(page.getByText('Sources')).toHaveCount(0);
   });
 
@@ -62,9 +64,10 @@ test.describe('chat', () => {
     await expect(thumbsUp).toHaveAttribute('aria-pressed', 'true');
 
     await page.reload();
-    await expect(
-      page.getByRole('button', { name: 'This answer was helpful' }),
-    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'This answer was helpful' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   test('offers a human when the user asks for one', async ({ page }) => {
@@ -86,12 +89,18 @@ test.describe('conversations', () => {
     const item = nav.getByRole('link').first();
     await expect(item).toBeVisible();
 
-    await nav.getByRole('button', { name: /^Rename/ }).first().click();
+    await nav
+      .getByRole('button', { name: /^Rename/ })
+      .first()
+      .click();
     await page.getByLabel('Title').fill('Pricing question');
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(nav.getByText('Pricing question')).toBeVisible();
 
-    await nav.getByRole('button', { name: /^Delete/ }).first().click();
+    await nav
+      .getByRole('button', { name: /^Delete/ })
+      .first()
+      .click();
 
     // Scoped to the dialog: the sidebar's own "Delete <title>" button would
     // otherwise also match.

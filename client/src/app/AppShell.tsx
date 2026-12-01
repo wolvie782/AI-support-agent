@@ -122,7 +122,12 @@ export function AppShell() {
             {user?.name}
           </span>
 
-          <Button variant="ghost" size="icon" onClick={() => void handleLogout()} aria-label="Sign out">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => void handleLogout()}
+            aria-label="Sign out"
+          >
             <LogOut aria-hidden className="size-4" />
           </Button>
         </header>

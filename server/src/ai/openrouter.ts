@@ -1,12 +1,7 @@
 import { env } from '../config/env';
 import { logger } from '../config/logger';
 import { AppError } from '../utils/AppError';
-import type {
-  AIProvider,
-  CompletionRequest,
-  CompletionResult,
-  CompletionUsage,
-} from './provider';
+import type { AIProvider, CompletionRequest, CompletionResult, CompletionUsage } from './provider';
 
 const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
 
@@ -98,9 +93,7 @@ export class OpenRouterProvider implements AIProvider {
     if (breaker.isOpen) throw AppError.upstreamUnavailable();
 
     const timeout = AbortSignal.timeout(env.OPENROUTER_TIMEOUT_MS);
-    const signal = request.signal
-      ? AbortSignal.any([request.signal, timeout])
-      : timeout;
+    const signal = request.signal ? AbortSignal.any([request.signal, timeout]) : timeout;
 
     let lastError: unknown;
 
@@ -118,9 +111,10 @@ export class OpenRouterProvider implements AIProvider {
         if (res.status === 429 || res.status >= 500) {
           lastError = new Error(`upstream responded ${res.status}`);
           const retryAfter = Number(res.headers.get('retry-after'));
-          const backoff = Number.isFinite(retryAfter) && retryAfter > 0
-            ? retryAfter * 1000
-            : 2 ** attempt * 500 + Math.random() * 250;
+          const backoff =
+            Number.isFinite(retryAfter) && retryAfter > 0
+              ? retryAfter * 1000
+              : 2 ** attempt * 500 + Math.random() * 250;
           await sleep(Math.min(backoff, 8_000));
           continue;
         }
