@@ -10,6 +10,10 @@ process.env.JWT_ACCESS_SECRET ??= 'test-secret-value-at-least-32-chars-long';
 process.env.MONGODB_URI ??= 'mongodb://127.0.0.1:27017/placeholder';
 // Keeps the suite fast; production uses the configured cost factor.
 process.env.BCRYPT_ROUNDS = '10';
+// No model weights are downloaded and no network is touched, so retrieval
+// runs on the lexical index alone. This also exercises the degraded path the
+// app falls back to when the embedding model cannot load.
+process.env.EMBEDDINGS_ENABLED = 'false';
 
 let mongo: MongoMemoryServer;
 
