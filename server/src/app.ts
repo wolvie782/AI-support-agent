@@ -5,7 +5,9 @@ import cookieParser from 'cookie-parser';
 import mongoose from 'mongoose';
 import { env, isProduction } from './config/env';
 import { requestId } from './middleware/requestId';
+import { globalLimiter } from './middleware/rateLimit';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { authRouter } from './modules/auth/auth.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -46,6 +48,8 @@ export function createApp(): Express {
   app.use(express.json({ limit: '32kb' }));
   app.use(cookieParser());
 
+  // Ahead of the routes but after health, so an orchestrator's liveness probe
+  // is never the thing that gets throttled.
   app.get('/api/health', (_req, res) => {
     const dbUp = mongoose.connection.readyState === 1;
     res.status(dbUp ? 200 : 503).json({
@@ -54,6 +58,9 @@ export function createApp(): Express {
       uptime: Math.floor(process.uptime()),
     });
   });
+
+  app.use(globalLimiter);
+  app.use('/api/auth', authRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
