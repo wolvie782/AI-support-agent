@@ -50,10 +50,10 @@ RUN npm ci --omit=dev --workspace @support/server --include-workspace-root \
     node_modules/onnxruntime-node/bin/napi-v6/darwin \
     node_modules/onnxruntime-web
 
+# Carries the knowledge base with it: the build copies that markdown into
+# dist, so the image and a plain `node dist/index.js` deploy get it the same
+# way and cannot drift apart.
 COPY --from=build /app/server/dist ./server/dist
-# The knowledge base is markdown read at runtime by the seed step, so it is
-# copied rather than bundled.
-COPY server/src/modules/knowledge/data ./server/dist/data
 
 # The node user ships with the image. Running as root would mean a process
 # compromise starts with full control of the container.
