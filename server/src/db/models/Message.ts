@@ -38,8 +38,18 @@ const messageSchema = new Schema(
     servedFromCache: { type: Boolean, default: false },
 
     feedback: { type: String, enum: ['up', 'down', null], default: null },
+
+    // Set only on the user turn. The sparse unique index below is what makes
+    // a retried send idempotent, atomically, rather than a read-then-write
+    // check that two concurrent requests can both pass.
+    idempotencyKey: { type: String, default: null },
   },
   { timestamps: true },
+);
+
+messageSchema.index(
+  { userId: 1, idempotencyKey: 1 },
+  { unique: true, partialFilterExpression: { idempotencyKey: { $type: 'string' } } },
 );
 
 messageSchema.index({ conversationId: 1, createdAt: 1 });
