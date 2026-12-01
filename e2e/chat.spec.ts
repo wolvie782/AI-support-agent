@@ -107,6 +107,12 @@ test.describe('conversations', () => {
     const confirm = page.getByRole('dialog');
     await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
 
+    // Deleting the open thread navigates back to a fresh chat, and on mobile
+    // that navigation also closes the drawer, so the sidebar has to be
+    // reopened before its empty state can be asserted.
+    await expect(page).toHaveURL(/\/chat$/);
+    if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click();
+
     await expect(page.getByText('Your conversations will appear here')).toBeVisible();
   });
 
