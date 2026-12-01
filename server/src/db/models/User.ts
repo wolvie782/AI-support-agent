@@ -1,4 +1,9 @@
-import mongoose, { Schema, type InferSchemaType, type Model } from 'mongoose';
+import mongoose, {
+  Schema,
+  type HydratedDocument,
+  type InferSchemaType,
+  type Model,
+} from 'mongoose';
 
 const userSchema = new Schema(
   {
@@ -37,8 +42,12 @@ const userSchema = new Schema(
   },
 );
 
-export type UserDocument = InferSchemaType<typeof userSchema> & { _id: mongoose.Types.ObjectId };
+export type UserAttrs = InferSchemaType<typeof userSchema> & {
+  createdAt: Date;
+  updatedAt: Date;
+};
 
-export const User: Model<UserDocument> =
-  (mongoose.models.User as Model<UserDocument>) ??
-  mongoose.model<UserDocument>('User', userSchema);
+export type UserDocument = HydratedDocument<UserAttrs>;
+
+export const User: Model<UserAttrs> =
+  (mongoose.models.User as Model<UserAttrs>) ?? mongoose.model<UserAttrs>('User', userSchema);

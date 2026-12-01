@@ -1,4 +1,9 @@
-import mongoose, { Schema, type InferSchemaType, type Model } from 'mongoose';
+import mongoose, {
+  Schema,
+  type HydratedDocument,
+  type InferSchemaType,
+  type Model,
+} from 'mongoose';
 
 /**
  * Only the SHA-256 of the token is persisted. A dump of this collection is
@@ -29,10 +34,13 @@ const refreshTokenSchema = new Schema(
 // accumulate and no cleanup job is needed.
 refreshTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
-export type RefreshTokenDocument = InferSchemaType<typeof refreshTokenSchema> & {
-  _id: mongoose.Types.ObjectId;
+export type RefreshTokenAttrs = InferSchemaType<typeof refreshTokenSchema> & {
+  createdAt: Date;
+  updatedAt: Date;
 };
 
-export const RefreshToken: Model<RefreshTokenDocument> =
-  (mongoose.models.RefreshToken as Model<RefreshTokenDocument>) ??
-  mongoose.model<RefreshTokenDocument>('RefreshToken', refreshTokenSchema);
+export type RefreshTokenDocument = HydratedDocument<RefreshTokenAttrs>;
+
+export const RefreshToken: Model<RefreshTokenAttrs> =
+  (mongoose.models.RefreshToken as Model<RefreshTokenAttrs>) ??
+  mongoose.model<RefreshTokenAttrs>('RefreshToken', refreshTokenSchema);
