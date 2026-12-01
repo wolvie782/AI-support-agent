@@ -55,8 +55,12 @@ export async function login(req: Request, res: Response) {
  * its family revoked even if the account has since been removed.
  */
 export async function refresh(req: Request, res: Response) {
-  verifyCsrf(req);
+  // Session first, then CSRF. A visitor with no cookies at all has no session
+  // to forge a request against, so that case is 401 "not signed in" rather
+  // than 403 "CSRF failure", which is both the accurate answer and what the
+  // client needs in order to render a signed-out state on a cold load.
   const presented = readRefreshCookie(req);
+  verifyCsrf(req);
 
   const { userId, token } = await rotateRefreshToken(presented, requestContext(req));
   const user = await User.findById(userId);

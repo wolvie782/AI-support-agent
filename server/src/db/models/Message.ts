@@ -9,6 +9,7 @@ const citationSchema = new Schema(
   {
     chunkId: { type: String, required: true },
     title: { type: String, required: true },
+    section: { type: String, default: '' },
     source: { type: String, required: true },
     snippet: { type: String, required: true },
     score: { type: Number, required: true },

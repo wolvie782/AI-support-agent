@@ -2,9 +2,22 @@ import { createApp } from './app';
 import { connectDatabase, disconnectDatabase } from './db/connect';
 import { env } from './config/env';
 import { logger } from './config/logger';
+import { seedKnowledgeBase } from './modules/knowledge/seed';
 
 async function main() {
   await connectDatabase();
+
+  // Idempotent and keyed by content checksum, so a restart re-embeds nothing.
+  // Running it here rather than as a separate step means a fresh database is
+  // never serving an assistant with no documentation behind it.
+  //
+  // Deliberately not fatal: the app still answers, it just falls back to
+  // saying it cannot find anything, which beats refusing to start.
+  try {
+    await seedKnowledgeBase();
+  } catch (err) {
+    logger.error({ err }, 'knowledge base seed failed, continuing without it');
+  }
 
   const app = createApp();
   const server = app.listen(env.PORT, () => {

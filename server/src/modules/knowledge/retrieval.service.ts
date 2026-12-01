@@ -112,6 +112,7 @@ export async function retrieve(question: string): Promise<RetrievalResult> {
     citations: relevant.map(({ chunk }) => ({
       chunkId: chunk.id,
       title: chunk.title,
+      section: chunk.section,
       source: chunk.source,
       snippet: chunk.content.slice(0, 400),
       score: Number((semanticScores.get(chunk.id) ?? 0).toFixed(4)),

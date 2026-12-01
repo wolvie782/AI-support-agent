@@ -3,7 +3,14 @@ import { objectIdSchema } from './common';
 
 export const citationSchema = z.object({
   chunkId: z.string(),
+  /** Document title, e.g. "Refunds and Cancellation". */
   title: z.string(),
+  /**
+   * Heading within the document. Several chunks of one document otherwise
+   * produce identical-looking citations, which tells the reader nothing about
+   * which part the answer came from.
+   */
+  section: z.string(),
   source: z.string(),
   snippet: z.string(),
   score: z.number(),

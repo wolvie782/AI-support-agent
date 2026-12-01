@@ -28,10 +28,16 @@ export class MockProvider implements AIProvider {
       return "I don't have any documentation covering that, so I'd rather not guess. Would you like me to pass this to a member of the support team?";
     }
 
-    const references = [...system.matchAll(/\[(\d+)\] .*?\n([\s\S]*?)>>>/g)].map((m) => ({
-      index: Number(m[1]),
-      body: (m[2] ?? '').trim(),
-    }));
+    // Anchored on the fence opener so only genuine reference blocks match.
+    // A looser pattern also catches the instruction text above, which names
+    // the delimiters and uses "[1]" as an example of how to cite, and that
+    // text then leaks into the answer.
+    const references = [...system.matchAll(/<<<reference\n\[(\d+)\][^\n]*\n([\s\S]*?)\n>>>/g)].map(
+      (m) => ({
+        index: Number(m[1]),
+        body: (m[2] ?? '').trim(),
+      }),
+    );
 
     if (!references.length) {
       return 'I could not find anything in the documentation about that. Would you like me to hand this to a human?';

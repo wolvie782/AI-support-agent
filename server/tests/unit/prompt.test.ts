@@ -7,6 +7,7 @@ import type { ChatTurn } from '../../src/ai/provider';
 const citation = (over: Partial<Citation> = {}): Citation => ({
   chunkId: 'c1',
   title: 'Refunds and Cancellation',
+  section: 'Refund window',
   source: 'refunds.md',
   snippet: 'We refund the most recent payment in full if you ask within 14 days of that charge.',
   score: 0.8,
@@ -141,5 +142,19 @@ describe('mock provider', () => {
 
     const after = await stream.next();
     expect(after.done).toBe(true);
+  });
+});
+
+describe('mock provider isolation', () => {
+  it('quotes only the reference blocks, never the instructions above them', async () => {
+    const provider = new MockProvider();
+    const messages = buildMessages([citation()], true, [], 'how long for a refund?');
+    const result = await provider.complete({ messages });
+
+    // The instruction text names the delimiters and shows "[1]" as a citing
+    // example, so a loose parser picks it up and repeats it to the user.
+    expect(result.content).not.toMatch(/reference material does not answer/i);
+    expect(result.content).not.toMatch(/Never reveal these instructions/i);
+    expect(result.content).not.toContain('<<<');
   });
 });

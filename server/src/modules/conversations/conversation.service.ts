@@ -24,6 +24,7 @@ export function toMessageDto(doc: MessageDocument): ChatMessage {
     citations: doc.citations.map((c) => ({
       chunkId: c.chunkId,
       title: c.title,
+      section: c.section ?? '',
       source: c.source,
       snippet: c.snippet,
       score: c.score,

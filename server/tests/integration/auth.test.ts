@@ -286,3 +286,24 @@ describe('logout', () => {
     await request(app).post('/api/auth/logout').expect(204);
   });
 });
+
+describe('refresh on a cold load', () => {
+  it('answers 401 when the visitor has no cookies at all', async () => {
+    // A first-time visitor hits this on mount. Reporting a CSRF failure here
+    // would be both inaccurate and unactionable, since there is no session.
+    const res = await request(app).post('/api/auth/refresh');
+
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('UNAUTHENTICATED');
+  });
+
+  it('still reports a csrf failure when a session cookie is present', async () => {
+    const session = await signUp(app);
+
+    const res = await request(app)
+      .post('/api/auth/refresh')
+      .set('Cookie', [`refresh_token=${session.refreshToken}`, `csrf_token=${session.csrfToken}`]);
+
+    expect(res.status).toBe(403);
+  });
+});
