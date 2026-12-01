@@ -7,6 +7,7 @@ import { env, isProduction } from './config/env';
 import { requestId } from './middleware/requestId';
 import { globalLimiter } from './middleware/rateLimit';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { AppError } from './utils/AppError';
 import { authRouter } from './modules/auth/auth.routes';
 import { conversationRouter, messageRouter } from './modules/conversations/conversation.routes';
 import { chatRouter } from './modules/chat/chat.routes';
@@ -36,7 +37,13 @@ export function createApp(): Express {
       origin(origin, callback) {
         // Same-origin and server-to-server calls arrive without an Origin.
         if (!origin || env.CORS_ORIGINS.includes(origin)) return callback(null, true);
-        return callback(new Error('Origin not allowed'));
+
+        // A plain Error here surfaces as a 500 reading "Something went wrong
+        // on our end", which blames the server for what is actually a
+        // configuration decision and sends whoever is debugging it looking in
+        // entirely the wrong place. The rejected origin is named because it
+        // is already known to the caller, who sent it.
+        return callback(AppError.forbidden(`Origin ${origin} is not allowed to call this API.`));
       },
       credentials: true,
       methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],

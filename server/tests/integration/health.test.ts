@@ -56,3 +56,26 @@ describe('health and error handling', () => {
     expect(res.status).toBe(413);
   });
 });
+
+describe('cross origin policy', () => {
+  it('accepts a request from an allowed origin', async () => {
+    const res = await request(app).get('/api/health').set('Origin', 'http://localhost:5173');
+    expect(res.status).toBe(200);
+  });
+
+  it('accepts a request with no origin, which is how curl and probes call', async () => {
+    const res = await request(app).get('/api/health');
+    expect(res.status).toBe(200);
+  });
+
+  it('refuses a foreign origin with a clear 403 rather than a 500', async () => {
+    const res = await request(app).get('/api/health').set('Origin', 'https://evil.example');
+
+    // A plain Error from the cors callback surfaces as "Something went wrong
+    // on our end", which blames the server for a configuration decision and
+    // sends whoever is debugging it to entirely the wrong place.
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+    expect(res.body.error.message).toMatch(/not allowed/i);
+  });
+});
