@@ -9,6 +9,7 @@ import { globalLimiter } from './middleware/rateLimit';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { authRouter } from './modules/auth/auth.routes';
 import { conversationRouter, messageRouter } from './modules/conversations/conversation.routes';
+import { chatRouter } from './modules/chat/chat.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -62,6 +63,7 @@ export function createApp(): Express {
 
   app.use(globalLimiter);
   app.use('/api/auth', authRouter);
+  app.use('/api/chat', chatRouter);
   app.use('/api/conversations', conversationRouter);
   app.use('/api/messages', messageRouter);
 
