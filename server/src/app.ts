@@ -10,6 +10,7 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { authRouter } from './modules/auth/auth.routes';
 import { conversationRouter, messageRouter } from './modules/conversations/conversation.routes';
 import { chatRouter } from './modules/chat/chat.routes';
+import { metricsRouter } from './modules/metrics/metrics.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -66,6 +67,7 @@ export function createApp(): Express {
   app.use('/api/chat', chatRouter);
   app.use('/api/conversations', conversationRouter);
   app.use('/api/messages', messageRouter);
+  app.use('/api/metrics', metricsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
