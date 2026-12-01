@@ -41,7 +41,14 @@ COPY shared/package.json shared/
 COPY server/package.json server/
 COPY client/package.json client/
 RUN npm ci --omit=dev --workspace @support/server --include-workspace-root \
-  && npm cache clean --force
+  && npm cache clean --force \
+  # onnxruntime-node ships prebuilt binaries for every platform it supports,
+  # and this image only ever runs linux. onnxruntime-web is the browser
+  # backend, which a Node process never loads. Together they are over 350MB of
+  # an image that has to be pulled on every cold start.
+  && rm -rf node_modules/onnxruntime-node/bin/napi-v6/win32 \
+    node_modules/onnxruntime-node/bin/napi-v6/darwin \
+    node_modules/onnxruntime-web
 
 COPY --from=build /app/server/dist ./server/dist
 # The knowledge base is markdown read at runtime by the seed step, so it is
@@ -50,7 +57,13 @@ COPY server/src/modules/knowledge/data ./server/dist/data
 
 # The node user ships with the image. Running as root would mean a process
 # compromise starts with full control of the container.
-RUN mkdir -p /app/.models && chown -R node:node /app
+#
+# Only the model cache is handed over. A recursive chown of /app rewrites every
+# file in node_modules, and since that changes the layer, Docker stores a
+# second copy of the whole tree: half a gigabyte to change an ownership bit.
+# Leaving the rest root-owned and read-only to the app user is also the safer
+# arrangement, since the running process cannot modify its own code.
+RUN mkdir -p /app/.models && chown node:node /app/.models
 USER node
 
 EXPOSE 4000
