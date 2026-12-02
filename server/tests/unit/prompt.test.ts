@@ -26,7 +26,7 @@ describe('system prompt', () => {
   it('tells the model to refuse when nothing was retrieved', () => {
     const prompt = buildSystemPrompt([], false);
 
-    expect(prompt).toContain('No reference material matched');
+    expect(prompt).toContain('Nothing in the product documentation matches');
     expect(prompt).not.toContain('Reference material:');
     expect(prompt).not.toContain('<<<reference\n');
   });
@@ -156,5 +156,25 @@ describe('mock provider isolation', () => {
     expect(result.content).not.toMatch(/reference material does not answer/i);
     expect(result.content).not.toMatch(/Never reveal these instructions/i);
     expect(result.content).not.toContain('<<<');
+  });
+});
+
+describe('answer voice', () => {
+  it('forbids the internal vocabulary that leaks into answers', () => {
+    const prompt = buildSystemPrompt([citation()], true);
+
+    // Seen in production: "The reference material doesn't include a way to
+    // look up billing status. [3] describes charging cycles..." That is the
+    // assistant narrating its own retrieval at a customer who cannot see any
+    // of it.
+    expect(prompt).toMatch(/never use the words "reference material"/i);
+    expect(prompt).toMatch(/do not describe what the documentation does or does not contain/i);
+    expect(prompt).toMatch(/sound like a person/i);
+  });
+
+  it('tells it to own the gap rather than blame the documentation', () => {
+    const prompt = buildSystemPrompt([], false);
+    expect(prompt).toMatch(/in your own voice/i);
+    expect(prompt).toMatch(/cannot find anything on it/i);
   });
 });

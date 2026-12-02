@@ -12,7 +12,13 @@ import { currentUserId, requireAuth } from '../../middleware/requireAuth';
 import { chatLimiter } from '../../middleware/rateLimit';
 import { validate } from '../../middleware/validate';
 import { toMessageDto } from '../conversations/conversation.service';
-import { getChatHistory, prepareTurn, persistAssistantReply, sendMessage } from './chat.service';
+import {
+  DIRECT_ANSWER_MODEL,
+  getChatHistory,
+  prepareTurn,
+  persistAssistantReply,
+  sendMessage,
+} from './chat.service';
 import { getQuotaStatus } from './quota.service';
 
 export const chatRouter = Router();
@@ -109,11 +115,13 @@ chatRouter.post(
       let costUsd: number | null = null;
       let finishReason = 'stop';
 
-      if (prepared.cached) {
-        // Replayed in pieces so a cached answer looks the same to the client
-        // as a generated one.
-        model = prepared.cached.model;
-        for (const word of prepared.cached.answer.split(' ')) {
+      // Both of these already have their text. Replaying it in pieces keeps
+      // the client's rendering path identical to a generated answer.
+      const replay = prepared.directAnswer ?? prepared.cached?.answer ?? null;
+
+      if (replay) {
+        model = prepared.directAnswer ? DIRECT_ANSWER_MODEL : (prepared.cached?.model ?? 'unknown');
+        for (const word of replay.split(' ')) {
           if (abort.signal.aborted) break;
           const piece = content ? ` ${word}` : word;
           content += piece;

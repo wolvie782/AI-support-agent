@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { env } from '../../config/env';
 import { Message } from '../../db/models/Message';
+import { DIRECT_ANSWER_MODEL } from './chat.service';
 import { AppError } from '../../utils/AppError';
 
 function startOfUtcDay(): Date {
@@ -16,9 +17,19 @@ export interface QuotaStatus {
 }
 
 export async function getQuotaStatus(userId: string): Promise<QuotaStatus> {
+  /*
+   * Counts replies that actually reached the model, not messages sent.
+   *
+   * The cap exists to stop one person draining an upstream allowance shared
+   * by the whole account. A greeting answered here, or an answer served from
+   * cache, costs that allowance nothing, so charging for it would just be a
+   * smaller product for no saving. Bursts are the rate limiter's job.
+   */
   const used = await Message.countDocuments({
     userId,
-    role: 'user',
+    role: 'assistant',
+    servedFromCache: mongoose.trusted({ $ne: true }),
+    model: mongoose.trusted({ $nin: [DIRECT_ANSWER_MODEL, null] }),
     createdAt: mongoose.trusted({ $gte: startOfUtcDay() }),
   });
 

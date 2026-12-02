@@ -418,3 +418,80 @@ describe('chat history', () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe('greetings and courtesy', () => {
+  it('greets back and offers what it can help with, instead of refusing', async () => {
+    const user = await signUp(app);
+    const res = await send(user.accessToken, { message: 'hi' });
+
+    expect(res.status).toBe(200);
+    const answer = res.body.assistantMessage.content;
+
+    // The old behaviour: retrieval finds nothing for "hi", so the agent
+    // reported having no documentation covering it and offered a human. That
+    // was the first thing every customer saw.
+    expect(answer).not.toMatch(/no documentation covering|don't have (any )?documentation/i);
+    expect(answer).toMatch(/hello/i);
+    expect(answer).toMatch(/Refunds and Cancellation/);
+    expect(answer).toMatch(/what can i help/i);
+  });
+
+  it('greets by first name', async () => {
+    const user = await signUp(app, { name: 'Ada Lovelace' });
+    const res = await send(user.accessToken, { message: 'hello' });
+
+    expect(res.body.assistantMessage.content).toMatch(/Hello Ada\b/);
+    expect(res.body.assistantMessage.content).not.toMatch(/Lovelace/);
+  });
+
+  it('costs no upstream call and no daily quota', async () => {
+    const user = await signUp(app);
+    await send(user.accessToken, { message: 'hi' });
+
+    const quota = await request(app)
+      .get('/api/chat/quota')
+      .set('Authorization', `Bearer ${user.accessToken}`);
+
+    expect(quota.body.used).toBe(0);
+  });
+
+  it('still answers a question that merely opens politely', async () => {
+    const user = await signUp(app);
+    const res = await send(user.accessToken, {
+      message: 'hi, how long do I have to ask for a refund?',
+    });
+
+    expect(res.body.assistantMessage.content).toContain('14 days');
+    expect(res.body.assistantMessage.citations.length).toBeGreaterThan(0);
+  });
+
+  it('does not title a thread after the greeting that opened it', async () => {
+    const user = await signUp(app);
+    const res = await send(user.accessToken, { message: 'hey' });
+
+    expect(res.body.conversation.title).toBe('New conversation');
+  });
+
+  it('does not let repeated greetings trip the handoff', async () => {
+    const user = await signUp(app);
+    const first = await send(user.accessToken, { message: 'hi' });
+    await send(user.accessToken, {
+      message: 'hello',
+      conversationId: first.body.conversation.id,
+    });
+    await send(user.accessToken, {
+      message: 'hey there',
+      conversationId: first.body.conversation.id,
+    });
+
+    await expect(Ticket.countDocuments({ userId: user.userId })).resolves.toBe(0);
+  });
+
+  it('acknowledges thanks without a documentation lookup', async () => {
+    const user = await signUp(app);
+    const res = await send(user.accessToken, { message: 'thanks!' });
+
+    expect(res.body.assistantMessage.content).toMatch(/welcome/i);
+    expect(res.body.assistantMessage.citations).toHaveLength(0);
+  });
+});

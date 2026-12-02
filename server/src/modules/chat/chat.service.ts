@@ -5,6 +5,7 @@ import { buildMessages } from '../../ai/prompt';
 import type { ChatTurn } from '../../ai/provider';
 import { logger } from '../../config/logger';
 import { Conversation } from '../../db/models/Conversation';
+import { User } from '../../db/models/User';
 import { Message, type MessageAttrs, type MessageDocument } from '../../db/models/Message';
 import { AppError } from '../../utils/AppError';
 import { retrieve } from '../knowledge/retrieval.service';
@@ -17,8 +18,13 @@ import {
 import { readCachedAnswer, writeCachedAnswer } from './cache.service';
 import { assertWithinDailyQuota } from './quota.service';
 import { countConsecutiveUngrounded, detectEscalation, escalate } from './escalation.service';
+import { answerSmallTalk, detectSmallTalk } from './smalltalk.service';
 
 const HISTORY_LIMIT = 8;
+
+/** Recorded as the author of replies the app wrote itself, so metrics do not
+ * count them as model output. */
+export const DIRECT_ANSWER_MODEL = 'built-in';
 
 /**
  * The user's whole chat log, newest first, across every thread.
@@ -80,6 +86,8 @@ export interface PreparedTurn {
   grounded: boolean;
   prompt: ChatTurn[];
   cached: { answer: string; model: string } | null;
+  /** Answered here rather than by a model, so the provider is skipped entirely. */
+  directAnswer: string | null;
   escalation: Awaited<ReturnType<typeof escalate>>;
   isNewConversation: boolean;
 }
@@ -104,16 +112,25 @@ export async function prepareTurn(
     if (replay) return { replay };
   }
 
-  await assertWithinDailyQuota(userId);
+  // Checked before the quota: a greeting makes no upstream call, so spending
+  // one of the day's messages on "hi" would be charging for nothing.
+  const smallTalk = detectSmallTalk(text);
+  if (!smallTalk) await assertWithinDailyQuota(userId);
 
   const conversation = conversationId
     ? await requireOwnedConversation(conversationId, userId)
-    : await Conversation.create({ userId, title: deriveTitle(text) });
+    : await Conversation.create({
+        userId,
+        // "hi" makes a poor thread title, and the real subject arrives next.
+        title: smallTalk ? 'New conversation' : deriveTitle(text),
+      });
 
   const isNewConversation = !conversationId;
 
   const history = await loadHistory(conversation._id, userId);
-  const { citations, grounded } = await retrieve(text);
+  const { citations, grounded } = smallTalk
+    ? { citations: [], grounded: false }
+    : await retrieve(text);
 
   const userMessage = await Message.create({
     conversationId: conversation._id,
@@ -123,10 +140,12 @@ export async function prepareTurn(
     ...(idempotencyKey ? { idempotencyKey } : {}),
   });
 
-  const ungrounded = grounded
-    ? 0
-    : (await countConsecutiveUngrounded(conversation._id, userId)) + 1;
-  const reason = detectEscalation(text, ungrounded);
+  // A greeting is not a failure to answer, so it must not count toward the
+  // run of unanswered questions that triggers a handoff. Otherwise saying
+  // hello twice would open a support ticket.
+  const ungrounded =
+    grounded || smallTalk ? 0 : (await countConsecutiveUngrounded(conversation._id, userId)) + 1;
+  const reason = smallTalk ? null : detectEscalation(text, ungrounded);
   const escalation = reason
     ? await escalate(
         conversation._id,
@@ -143,10 +162,17 @@ export async function prepareTurn(
     citations,
     grounded,
     prompt: buildMessages(citations, grounded, history, text),
-    cached: await readCachedAnswer(text, citations),
+    directAnswer: smallTalk ? await answerSmallTalk(smallTalk, await firstName(userId)) : null,
+    cached: smallTalk ? null : await readCachedAnswer(text, citations),
     escalation,
     isNewConversation,
   };
+}
+
+/** Greets by first name only, since a full legal name reads oddly in a hello. */
+async function firstName(userId: string): Promise<string | undefined> {
+  const user = await User.findById(userId).select('name');
+  return user?.name.trim().split(/\s+/)[0];
 }
 
 async function loadHistory(conversationId: Types.ObjectId, userId: string): Promise<ChatTurn[]> {
@@ -256,7 +282,10 @@ export async function sendMessage(
   let costUsd: number | null = null;
   let finishReason = 'stop';
 
-  if (prepared.cached) {
+  if (prepared.directAnswer) {
+    content = prepared.directAnswer;
+    model = DIRECT_ANSWER_MODEL;
+  } else if (prepared.cached) {
     content = prepared.cached.answer;
     model = prepared.cached.model;
   } else {
