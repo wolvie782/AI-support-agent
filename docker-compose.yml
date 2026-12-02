@@ -78,7 +78,11 @@ services:
       server:
         condition: service_started
     ports:
-      - '${PORT:-8080}:8080'
+      # Deliberately not called PORT. That name is the near-universal
+      # convention for "the port this process listens on", it is already set
+      # to 4000 for the server in .env, and compose would silently publish the
+      # site on that instead.
+      - '${WEB_PORT:-8080}:8080'
 
 volumes:
   mongo-data:

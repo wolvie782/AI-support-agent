@@ -171,6 +171,11 @@ npm test          # 139 unit and integration tests
 npm run test:e2e  # 30 Playwright tests, desktop and mobile
 ```
 
+Run the E2E suite against a server with **no** `OPENROUTER_API_KEY`, so it uses
+the mock. Against a live model it takes fifteen minutes instead of thirty
+seconds, because the free tier rate limits and the client backs off, and it
+spends a day's quota doing it.
+
 Integration tests run against an in-memory MongoDB and the mock provider, so
 they need no services, no network and no API key.
 

@@ -30,10 +30,16 @@ test.describe('chat', () => {
     await signUp(page);
     await ask(page, 'What is the capital of Peru?');
 
-    await expect(
-      page.getByText(/don't have any documentation|pass this to a member/i),
-    ).toBeVisible();
+    // Asserted on behaviour rather than wording. The mock and a live model
+    // phrase a refusal differently, and an assertion tied to one of them
+    // fails the moment an API key is present, which says nothing about
+    // whether the app is correct.
+    //
+    // The load-bearing check is that it did not answer from the model's own
+    // memory: Lima is the answer, and it must not appear.
+    await expect(page.getByText(/lima/i)).toHaveCount(0);
     await expect(page.getByText('Sources')).toHaveCount(0);
+    await expect(page.getByText(/human|support team|documentation/i).first()).toBeVisible();
   });
 
   test('starts a thread from a suggested question', async ({ page }) => {
