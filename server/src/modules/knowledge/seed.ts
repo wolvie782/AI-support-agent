@@ -31,6 +31,21 @@ export async function seedKnowledgeBase(dataDir = DATA_DIR): Promise<SeedResult>
   const result: SeedResult = { documents: 0, chunks: 0, embedded: 0 };
   const seenChecksums: string[] = [];
 
+  /*
+   * Seeding runs at startup, so its cost lands on whoever opens the app after
+   * the host has put it to sleep. It used to read and write once per chunk,
+   * which was seventy round trips to the database before the port even
+   * opened. Now it is one read, one bulk write and one delete.
+   */
+  const stored = new Map(
+    (await KnowledgeChunk.find().select('checksum embedding').lean()).map((c) => [
+      c.checksum,
+      c.embedding.length > 0,
+    ]),
+  );
+
+  const writes: Parameters<typeof KnowledgeChunk.bulkWrite>[0] = [];
+
   for (const file of files) {
     const markdown = await readFile(join(dataDir, file), 'utf8');
     const docId = file.replace(/\.md$/, '');
@@ -46,30 +61,38 @@ export async function seedKnowledgeBase(dataDir = DATA_DIR): Promise<SeedResult>
       seenChecksums.push(checksum);
       result.chunks += 1;
 
-      const existing = await KnowledgeChunk.findOne({ checksum });
-      if (existing?.embedding.length) continue;
+      // Present and already embedded means nothing about it has changed.
+      if (stored.get(checksum) === true) continue;
 
       const embedding = await embed(chunk.content);
       if (embedding.length) result.embedded += 1;
 
-      await KnowledgeChunk.updateOne(
-        { checksum },
-        {
-          $set: {
-            docId,
-            title,
-            source: file,
-            section: chunk.section,
-            content: chunk.content,
-            tokens: tokenize(chunk.content),
-            embedding,
-            checksum,
+      // Unchanged text with embeddings turned off would otherwise be rewritten
+      // on every boot for no gain.
+      if (stored.has(checksum) && embedding.length === 0) continue;
+
+      writes.push({
+        updateOne: {
+          filter: { checksum },
+          update: {
+            $set: {
+              docId,
+              title,
+              source: file,
+              section: chunk.section,
+              content: chunk.content,
+              tokens: tokenize(chunk.content),
+              embedding,
+              checksum,
+            },
           },
+          upsert: true,
         },
-        { upsert: true },
-      );
+      });
     }
   }
+
+  if (writes.length) await KnowledgeChunk.bulkWrite(writes);
 
   // Chunks whose source text was edited or removed would otherwise linger and
   // keep being retrieved, so anything not seen in this pass is dropped.
