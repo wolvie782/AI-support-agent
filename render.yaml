@@ -1,0 +1,60 @@
+# Render Blueprint. In Render: New > Blueprint, pick this repo, Apply.
+#
+# One service, not two. A static site in front of the API would be the obvious
+# split, but Render's static hosting buffers proxied responses, which collects
+# the streamed answer and delivers it in one go. Serving the built client from
+# the API process keeps streaming intact, keeps the SameSite=Strict refresh
+# cookie working, and costs one cold start instead of two.
+services:
+  - type: web
+    name: ai-support-agent
+    runtime: docker
+    plan: free
+    region: oregon
+
+    # Repo root as build context: the Dockerfile installs the npm workspaces
+    # and so needs every package.json, not just the server's.
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+
+    healthCheckPath: /api/health
+
+    envVars:
+      - key: NODE_ENV
+        value: production
+
+      # Render terminates TLS in front of the app. The rate limiters key on
+      # client IP, which without this would be the proxy's for every request.
+      - key: TRUST_PROXY
+        value: 'true'
+
+      # Off deliberately. ONNX Runtime settles around 250MB but climbs past a
+      # gigabyte under sustained use, and the free plan has 512MB. Retrieval
+      # falls back to BM25, which still answers and still cites; the whole
+      # test suite runs this way.
+      - key: EMBEDDINGS_ENABLED
+        value: 'false'
+
+      # Render generates this and keeps it out of the repo. Changing it
+      # invalidates every existing session, which is the intended behaviour.
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+
+      # Prompted for in the dashboard rather than committed.
+      # MongoDB Atlas M0 is free: mongodb+srv://user:pass@cluster/support
+      - key: MONGODB_URI
+        sync: false
+
+      # Optional. Left empty the app answers from the knowledge base using the
+      # built-in provider, which is fully functional and costs nothing.
+      - key: OPENROUTER_API_KEY
+        sync: false
+
+      # The free tier allows 50 requests a day across the whole account, so
+      # the per-user ceiling sits below it.
+      - key: AI_DAILY_MESSAGE_LIMIT
+        value: '30'
+
+# CORS_ORIGINS is deliberately absent. One process serves both the page and
+# the API, so requests are same-origin and are accepted without being told the
+# deployment's URL in advance.

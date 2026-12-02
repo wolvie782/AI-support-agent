@@ -79,3 +79,51 @@ describe('cross origin policy', () => {
     expect(res.body.error.message).toMatch(/not allowed/i);
   });
 });
+
+describe('static assets are not subject to the api cors allowlist', () => {
+  it('does not reject a same-origin asset request that carries an Origin header', async () => {
+    // Vite marks its module script and stylesheet `crossorigin`, so a browser
+    // sends Origin even for assets from the origin that served the page. A
+    // global allowlist 403s the app's own JavaScript, the HTML loads, and
+    // nothing boots.
+    const res = await request(app)
+      .get('/assets/index-abc123.js')
+      .set('Origin', 'https://some-deployed-host.example');
+
+    expect(res.status).not.toBe(403);
+  });
+
+  it('still refuses a foreign origin on the api itself', async () => {
+    const res = await request(app)
+      .get('/api/health')
+      .set('Origin', 'https://some-deployed-host.example');
+
+    expect(res.status).toBe(403);
+  });
+});
+
+describe('same-origin requests need no cors configuration', () => {
+  it('accepts a request whose Origin is the host that served it', async () => {
+    // How a single-service deployment looks: one process serves the page and
+    // the API, so the browser's Origin is the deployment's own URL, which no
+    // allowlist was ever told about. Without this a fresh deploy rejects its
+    // own sign-in form.
+    const res = await request(app)
+      .get('/api/health')
+      .set('Host', 'my-app.onrender.com')
+      .set('X-Forwarded-Proto', 'https')
+      .set('Origin', 'https://my-app.onrender.com');
+
+    expect(res.status).toBe(200);
+  });
+
+  it('still refuses an origin that merely resembles the host', async () => {
+    const res = await request(app)
+      .get('/api/health')
+      .set('Host', 'my-app.onrender.com')
+      .set('X-Forwarded-Proto', 'https')
+      .set('Origin', 'https://my-app.onrender.com.evil.example');
+
+    expect(res.status).toBe(403);
+  });
+});

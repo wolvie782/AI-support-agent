@@ -64,6 +64,9 @@ const envSchema = z.object({
   RAG_MIN_SCORE: z.coerce.number().min(0).max(1).default(0.12),
   EMBEDDING_MODEL: z.string().default('Xenova/all-MiniLM-L6-v2'),
   EMBEDDING_CACHE_DIR: z.string().default('.models'),
+  // Set when the API process should also serve the built client, which is how
+  // a single-service host runs the whole app behind one origin.
+  CLIENT_DIST_PATH: z.string().optional(),
   // Turned off in tests so the suite neither downloads weights nor depends on
   // a network. Retrieval then runs on the lexical index alone.
   EMBEDDINGS_ENABLED: z
